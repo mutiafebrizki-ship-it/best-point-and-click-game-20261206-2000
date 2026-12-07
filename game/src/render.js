@@ -960,13 +960,20 @@ export function createRenderer(canvas) {
     if (screen === SCREEN_TITLE) drawTitle(state);
     else if (screen === SCREEN_WIN) drawWin(state);
 
-    // Hover tooltip: the name of whatever the cursor rests on.
-    if (state.hover && state.hoverKind === 'hotspot' && state.screen === SCREEN_PLAY) {
-      const hotspot = HOTSPOTS[state.hover];
+    // Hover tooltip: the name of whatever the cursor rests on — hotspots and
+    // characters alike — on a dark pill so it stays readable over the floor.
+    if (state.hover && (state.hoverKind === 'hotspot' || state.hoverKind === 'character') && state.screen === SCREEN_PLAY) {
+      const target = state.hoverKind === 'hotspot' ? HOTSPOTS[state.hover] : CHARACTERS[state.hover];
+      const text = state.hoverKind === 'hotspot' ? target.name : target.label;
       ctx.font = `italic 14px ${UI_FONT}`;
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(text).width;
+      ctx.fillStyle = 'rgba(46,31,18,0.85)';
+      roundRect(640 - tw / 2 - 12, 601, tw + 24, 22, 11);
+      ctx.fill();
       ctx.fillStyle = '#ffe9a8';
-      ctx.fillText(hotspot.name, 640, 612);
+      ctx.fillText(text, 640, 612);
     }
     void INVENTORY_LABEL_Y;
   }
