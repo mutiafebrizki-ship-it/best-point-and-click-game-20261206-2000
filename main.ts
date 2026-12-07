@@ -22,6 +22,23 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// ---- pre-flight: fail here, with one clear line, when the entry is incomplete ----
+// The copy below would throw halfway through on a missing tree, and buildDossier
+// only reports the first refusal it meets; checking the two things the judge
+// cannot do without first keeps a broken local run readable.
+const entryPage = join(here, 'game', 'index.html');
+if (!existsSync(entryPage)) {
+  console.error("main.ts: game/index.html is missing — the page a browser opens must live at game/'s root");
+  process.exit(1);
+}
+const shotFiles = existsSync(join(here, 'screenshots'))
+  ? readdirSync(join(here, 'screenshots')).filter((name) => name[0] !== '.')
+  : [];
+if (shotFiles.length === 0) {
+  console.error('main.ts: screenshots/ holds no image — the first file by name is the cover');
+  process.exit(1);
+}
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
@@ -49,6 +66,12 @@ try {
   // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
+}
+
+// ---- run summary: what the judge will read, in one line on stdout ----
+if (process.exitCode !== 1) {
+  const dossierBytes = lstatSync(join(out, 'dossier.json')).size;
+  console.log(`main.ts: dossier.json (${dossierBytes} bytes) and ${shotFiles.length} screenshot(s) written to ${out}`);
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
