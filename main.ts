@@ -22,6 +22,25 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// ---- --help: say how this entry runs, then stop before copying anything ----
+// Whoever runs this file by hand is usually asking how it works, not handing
+// anything in; answering and leaving keeps a curious run from writing a
+// dossier no one asked for.
+if (process.argv.slice(2).some((arg) => arg === '--help' || arg === '-h')) {
+  console.log([
+    'Clockwork Attic — a point-and-click game entry for make.fun.',
+    'Called with no arguments, this script copies the game and its',
+    'screenshots into the output directory and writes dossier.json there.',
+    '',
+    '  node main.ts',
+    '',
+    'MAKEFUN_OUTPUT_DIR chooses the output directory; /output when unset.',
+    'To try it locally without touching /output:',
+    '  mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts',
+  ].join('\n'));
+  process.exit(0);
+}
+
 // ---- pre-flight: fail here, with one clear line, when the entry is incomplete ----
 // The copy below would throw halfway through on a missing tree, and buildDossier
 // only reports the first refusal it meets; checking the two things the judge
